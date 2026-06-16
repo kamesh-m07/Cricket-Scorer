@@ -1,7 +1,26 @@
 import 'package:cricket_scorer/player_details.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+// ─────────────────────────────────────────────────────────────
+//  Design tokens
+// ─────────────────────────────────────────────────────────────
+const Color _red = Color(0xFFD32F2F);
+const Color _redLight = Color(0xFFFFEBEE);
+const Color _green = Color(0xFF2E7D32);
+const Color _greenLight = Color(0xFFE8F5E9);
+const Color _blue = Color(0xFF1565C0);
+const Color _blueLight = Color(0xFFE3F2FD);
+const Color _amber = Color(0xFFFF8F00);
+const Color _surface = Color(0xFFF4F5F7);
+const Color _dark = Color(0xFF1A1A2E);
+const Color _textSecondary = Color(0xFF6B7280);
+const Color _divider = Color(0xFFE5E7EB);
+
+// ─────────────────────────────────────────────────────────────
+//  ScoreCard widget — business logic UNCHANGED
+// ─────────────────────────────────────────────────────────────
 class ScoreCard extends StatefulWidget {
   final String hostTeam;
   final String visitorTeam;
@@ -17,7 +36,7 @@ class ScoreCard extends StatefulWidget {
   final int firstInningsWickets;
   final String firstInningsOvers;
 
-  ScoreCard({
+  const ScoreCard({
     super.key,
     required this.hostTeam,
     required this.visitorTeam,
@@ -39,6 +58,7 @@ class ScoreCard extends StatefulWidget {
 }
 
 class _ScoreCardState extends State<ScoreCard> {
+  // ── State (identical to original) ───────────────────────────
   late String battingTeam;
   late String currentStrikerId;
   late String strikerId;
@@ -56,8 +76,6 @@ class _ScoreCardState extends State<ScoreCard> {
   int extraRuns = 0;
 
   List<String> currentOverBalls = [];
-  // List<List<String>> oversHistory = [];
-
   late String currentBowlerId;
   List<Map<String, dynamic>> _history = [];
   Map<String, Bowler> bowlerStats = {};
@@ -66,26 +84,27 @@ class _ScoreCardState extends State<ScoreCard> {
   late Batsman nonStrikerStats;
   Map<String, Batsman> batsmanStats = {};
 
-  // Add state variables for first innings data
   late int _firstInningsScore;
   late int _firstInningsWickets;
   late String _firstInningsOvers;
 
+  // ── initState (identical to original) ───────────────────────
   @override
   void initState() {
     super.initState();
     _firstInningsScore = widget.firstInningsScore;
     _firstInningsWickets = widget.firstInningsWickets;
-  _firstInningsOvers = widget.firstInningsOvers;
-    
+    _firstInningsOvers = widget.firstInningsOvers;
+
     _loadFirstInningsScore();
-    
+
     battingTeam = widget.tossWinner == "Host"
         ? (widget.tossDecision == "Bat" ? widget.hostTeam : widget.visitorTeam)
         : (widget.tossDecision == "Bat" ? widget.visitorTeam : widget.hostTeam);
 
     strikerId = "${widget.striker}_${DateTime.now().millisecondsSinceEpoch}";
-    nonStrikerId = "${widget.nonstriker}_${DateTime.now().millisecondsSinceEpoch + 1}";
+    nonStrikerId =
+        "${widget.nonstriker}_${DateTime.now().millisecondsSinceEpoch + 1}";
     currentStrikerId = strikerId;
 
     strikerStats = Batsman(name: widget.striker, id: strikerId);
@@ -93,10 +112,15 @@ class _ScoreCardState extends State<ScoreCard> {
     batsmanStats[strikerId] = strikerStats;
     batsmanStats[nonStrikerId] = nonStrikerStats;
 
-    currentBowlerId = "${widget.bowler}_${DateTime.now().millisecondsSinceEpoch}";
-    bowlerStats[currentBowlerId] = Bowler(name: widget.bowler, id: currentBowlerId);
+    currentBowlerId =
+        "${widget.bowler}_${DateTime.now().millisecondsSinceEpoch}";
+    bowlerStats[currentBowlerId] = Bowler(
+      name: widget.bowler,
+      id: currentBowlerId,
+    );
   }
 
+  // ── All business-logic methods (identical to original) ──────
   Future<void> _loadFirstInningsScore() async {
     if (widget.isSecondInnings) {
       final prefs = await SharedPreferences.getInstance();
@@ -125,7 +149,7 @@ class _ScoreCardState extends State<ScoreCard> {
 
   void _updateScore(int runs) {
     _saveState();
-    
+
     if (ballsBowled >= widget.totalOvers * 6) {
       _handleInningsCompletion();
       return;
@@ -133,14 +157,13 @@ class _ScoreCardState extends State<ScoreCard> {
 
     setState(() {
       Bowler currentBowlerStats = bowlerStats[currentBowlerId]!;
-      
       Batsman scoringBatsman = batsmanStats[currentStrikerId]!;
 
       if (isWide || isNoBall) {
         int extraRun = 1 + (runs > 0 ? runs : 0);
         extraRuns += extraRun;
         totalRuns += extraRun;
-        
+
         if (isWide) {
           currentOverBalls.add("Wd${runs > 0 ? runs : ''}");
           currentBowlerStats.wides++;
@@ -148,9 +171,9 @@ class _ScoreCardState extends State<ScoreCard> {
           currentOverBalls.add("Nb${runs > 0 ? runs : ''}");
           currentBowlerStats.noBalls++;
         }
-        
+
         currentBowlerStats.runsConceded += extraRun;
-        
+
         if (isWide) isWide = false;
         if (isNoBall) isNoBall = false;
         return;
@@ -161,17 +184,17 @@ class _ScoreCardState extends State<ScoreCard> {
         totalRuns += runs;
         currentOverBalls.add("${isByes ? 'B' : 'Lb'}${runs > 0 ? runs : ''}");
         ballsBowled++;
-        
+
         if (isByes) isByes = false;
         if (isLegByes) isLegByes = false;
       } else {
         currentOverBalls.add(runs.toString());
         ballsBowled++;
         totalRuns += runs;
-        
+
         scoringBatsman.ballsFaced++;
         scoringBatsman.runs += runs;
-        
+
         if (runs == 4) scoringBatsman.fours++;
         if (runs == 6) scoringBatsman.sixes++;
       }
@@ -179,17 +202,18 @@ class _ScoreCardState extends State<ScoreCard> {
       if (!isWide && !isNoBall) {
         currentBowlerStats.ballsBowled++;
         currentBowlerStats.runsConceded += runs;
-        
+
         if (runs == 0) currentBowlerStats.dots++;
-        
-        // Check for over completion
+
         if (currentBowlerStats.ballsBowled % 6 == 0) {
-          bool isMaiden = currentOverBalls.length >= 6 && 
-                         currentOverBalls.sublist(currentOverBalls.length - 6).every((ball) => 
-                         ball == "0" || ball == "B0" || ball == "Lb0");
-          if (isMaiden) {
-            currentBowlerStats.maidens++;
-          }
+          bool isMaiden =
+              currentOverBalls.length >= 6 &&
+              currentOverBalls
+                  .sublist(currentOverBalls.length - 6)
+                  .every(
+                    (ball) => ball == "0" || ball == "B0" || ball == "Lb0",
+                  );
+          if (isMaiden) currentBowlerStats.maidens++;
           _handleOverCompletion();
         }
       }
@@ -198,20 +222,16 @@ class _ScoreCardState extends State<ScoreCard> {
         totalWickets++;
         currentOverBalls.add("W");
         currentBowlerStats.wickets++;
-        
+
         scoringBatsman.isOut = true;
         scoringBatsman.dismissal = "b ${currentBowlerStats.name}";
-        
+
         isWicket = false;
-        
         _handleWicket();
       }
 
-      if (runs % 2 == 1) {
-        _swapStriker();
-      }
+      if (runs % 2 == 1) _swapStriker();
 
-      // Check if target is reached in second innings
       if (widget.isSecondInnings && totalRuns >= widget.target) {
         _showMatchResult();
       }
@@ -226,9 +246,10 @@ class _ScoreCardState extends State<ScoreCard> {
     if (newBatsmanName == null || newBatsmanName.isEmpty) return;
 
     setState(() {
-      String newBatsmanId = "${newBatsmanName}_${DateTime.now().millisecondsSinceEpoch}";
+      String newBatsmanId =
+          "${newBatsmanName}_${DateTime.now().millisecondsSinceEpoch}";
       Batsman newBatsman = Batsman(name: newBatsmanName, id: newBatsmanId);
-      
+
       if (outBatsmanId == strikerId) {
         strikerId = newBatsmanId;
         strikerStats = newBatsman;
@@ -243,15 +264,7 @@ class _ScoreCardState extends State<ScoreCard> {
   }
 
   void _handleOverCompletion() async {
-   // String? newBowlerName = await _showNewBowlerDialog();
-    // if (newBowlerName == null || newBowlerName.isEmpty) return;
-
     setState(() {
-        // String newBowlerId = "${newBowlerName}_${DateTime.now().millisecondsSinceEpoch}";
-        // if (!bowlerStats.containsKey(newBowlerId)) {
-        //   bowlerStats[newBowlerId] = Bowler(name: newBowlerName, id: newBowlerId);
-        // }
-      // currentBowlerId = newBowlerId;
       currentOverBalls.clear();
       _swapStriker();
     });
@@ -259,75 +272,74 @@ class _ScoreCardState extends State<ScoreCard> {
 
   void _handleInningsCompletion() {
     if (widget.isSecondInnings) {
-      // Match completed - show result
       String result;
       String winningTeam;
-      String margin;
-      
+
       if (totalRuns > widget.target) {
-        // Batting team won
         winningTeam = battingTeam;
         int runsWonBy = totalRuns - widget.target;
         result = "$winningTeam won by $runsWonBy runs";
-        margin = "$runsWonBy runs";
       } else if (totalRuns < widget.target) {
-        // Bowling team won
-        winningTeam = battingTeam == widget.hostTeam ? widget.visitorTeam : widget.hostTeam;
+        winningTeam = battingTeam == widget.hostTeam
+            ? widget.visitorTeam
+            : widget.hostTeam;
         int wicketsLeft = 10 - totalWickets;
         result = "$winningTeam won by $wicketsLeft wickets";
-        margin = "$wicketsLeft wickets";
       } else {
-        // Match tied
-        result = "";
-        margin = "";
+        result = "Match Tied";
       }
 
       showDialog(
         context: context,
         barrierDismissible: false,
-        builder: (context) => AlertDialog(
-          title: const Text("Match Result"),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(result, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 20),
-              _matchSummaryCard(),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(context);
-                Navigator.pop(context); // Go back to previous screen
-              },
-              child: const Text("OK"),
-            ),
-          ],
-        ),
+        builder: (context) => _buildResultDialog(result),
       );
       return;
     }
 
-    // First innings completed, show target and start second innings
     int target = totalRuns + 1;
-    _saveFirstInningsScore(); // Save first innings data before starting second innings
-    
+    _saveFirstInningsScore();
+
     showDialog(
       context: context,
       barrierDismissible: false,
       builder: (context) => AlertDialog(
-        title: const Text("First Innings Completed"),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text("1st Innings Complete",
+            style: TextStyle(fontWeight: FontWeight.w800)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text("$battingTeam scored $totalRuns/$totalWickets in ${getOverNotation()} overs"),
-            const SizedBox(height: 10),
-            Text("Target for ${widget.visitorTeam}: $target"),
+            Text(
+              "$battingTeam scored $totalRuns/$totalWickets\nin ${getOverNotation()} overs",
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: _redLight,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                "Target: $target",
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w900,
+                  color: _red,
+                ),
+              ),
+            ),
           ],
         ),
         actions: [
-          TextButton(
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: _red,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10)),
+            ),
             onPressed: () {
               Navigator.pop(context);
               Navigator.pushReplacement(
@@ -351,7 +363,7 @@ class _ScoreCardState extends State<ScoreCard> {
                 ),
               );
             },
-            child: const Text("Start Second Innings"),
+            child: const Text("Start 2nd Innings"),
           ),
         ],
       ),
@@ -360,352 +372,94 @@ class _ScoreCardState extends State<ScoreCard> {
 
   void _showMatchResult() {
     String result;
-    String winningTeam;
-    String margin;
-    
     if (totalRuns > widget.target) {
-      // Batting team won
-      winningTeam = battingTeam;
-      int runsWonBy = totalRuns - widget.target;
-      result = "$winningTeam won by $runsWonBy runs";
-      margin = "$runsWonBy runs";
+      result = "$battingTeam won by ${totalRuns - widget.target} runs";
     } else if (totalRuns < widget.target) {
-      // Bowling team won
-      winningTeam = battingTeam == widget.hostTeam ? widget.visitorTeam : widget.hostTeam;
-      int wicketsLeft = 10 - totalWickets;
-      result = "$winningTeam won by $wicketsLeft wickets";
-      margin = "$wicketsLeft wickets";
+      final winner = battingTeam == widget.hostTeam
+          ? widget.visitorTeam
+          : widget.hostTeam;
+      result = "$winner won by ${10 - totalWickets} wickets";
     } else {
-      // Match tied
       result = "Match Tied";
-      margin = "Tied";
     }
 
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        title: const Text("Match Result"),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(result, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 20),
-            _matchSummaryCard(),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.pop(context);
-              Navigator.pop(context); // Go back to previous screen
-            },
-            child: const Text("OK"),
+      builder: (context) => _buildResultDialog(result),
+    );
+  }
+
+  Widget _buildResultDialog(String result) {
+    return AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      title: const Text("Match Result",
+          style: TextStyle(fontWeight: FontWeight.w800)),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            result,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+                fontSize: 18, fontWeight: FontWeight.bold, color: _green),
           ),
+          const SizedBox(height: 16),
+          _matchSummaryCard(),
         ],
       ),
-    );
-  }
-
-  Widget _matchSummaryCard() {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          children: [
-            _summaryRow("First Innings", "${widget.hostTeam}: $_firstInningsScore/$_firstInningsWickets ($_firstInningsOvers)"),
-            _summaryRow("Second Innings", "${widget.visitorTeam}: $totalRuns/$totalWickets (${getOverNotation()})"),
-            const Divider(),
-            _summaryRow("Result", widget.isSecondInnings ? 
-              (totalRuns > widget.target ? 
-                "${battingTeam} won by ${totalRuns - widget.target} runs" : 
-                "${battingTeam == widget.hostTeam ? widget.visitorTeam : widget.hostTeam} won by ${10 - totalWickets} wickets") : 
-              "Match in Progress"),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _summaryRow(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8.0),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
-          Text(value),
-        ],
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.grey.shade100,
-      appBar: AppBar(
-        backgroundColor: Colors.redAccent,
-        title: Text("${widget.hostTeam} v/s ${widget.visitorTeam}"),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          children: [
-            _matchSummary(),
-            _batsmanBowlerStats(),
-            const SizedBox(height: 20),
-            _currentOver(),
-            _extraOptions(),
-            const SizedBox(height: 20),
-            _bottomControls(),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                Expanded(child: _bottomButton()),
-                const SizedBox(width: 10),
-                _scoreSelection(),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _matchSummary() {
-    return _cardContainer(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text("$battingTeam, ${widget.isSecondInnings ? '2nd' : '1st'} innings"),
-          const SizedBox(height: 5),
-          Row(
-            children: [
-              Text(
-                "$totalRuns/$totalWickets",
-                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(width: 10),
-              Text("(${getOverNotation()})"),
-              if (extraRuns > 0) Text(" Extras: $extraRuns"),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _batsmanBowlerStats() {
-    Bowler currentBowler = bowlerStats[currentBowlerId]!;
-    return _cardContainer(
-      child: Column(
-        children: [
-          _statsRow(["Batsman", "R", "B", "4s", "6s", "SR"]),
-          const Divider(),
-          _statsRow([
-            currentStrikerId == strikerId ? "${batsmanStats[strikerId]!.name}*" : batsmanStats[strikerId]!.name,
-            batsmanStats[strikerId]!.runs.toString(),
-            batsmanStats[strikerId]!.ballsFaced.toString(),
-            batsmanStats[strikerId]!.fours.toString(),
-            batsmanStats[strikerId]!.sixes.toString(),
-            batsmanStats[strikerId]!.strikeRate.toStringAsFixed(2),
-          ]),
-          _statsRow([
-            batsmanStats[nonStrikerId]!.name,
-            batsmanStats[nonStrikerId]!.runs.toString(),
-            batsmanStats[nonStrikerId]!.ballsFaced.toString(),
-            batsmanStats[nonStrikerId]!.fours.toString(),
-            batsmanStats[nonStrikerId]!.sixes.toString(),
-            batsmanStats[nonStrikerId]!.strikeRate.toStringAsFixed(2),
-          ]),
-          const Divider(),
-          _statsRow(["Bowler", "O", "M", "R", "W", "ER"]),
-          _statsRow([
-            currentBowler.name,
-            currentBowler.oversNotation,
-            currentBowler.maidens.toString(),
-            currentBowler.runsConceded.toString(),
-            currentBowler.wickets.toString(),
-            currentBowler.economyRate.toStringAsFixed(2),
-          ]),
-          const Divider(),
-          _statsRow(["Extras", "Wd", "Nb", "B", "Lb", "Total"]),
-          _statsRow([
-            "Extras",
-            currentBowler.wides.toString(),
-            currentBowler.noBalls.toString(),
-            "0", // Byes
-            "0", // Leg byes
-            extraRuns.toString(),
-          ]),
-        ],
-      ),
-    );
-  }
-
-  Widget _currentOver() {
-    return _cardContainer(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Text("This over:", style: TextStyle(fontWeight: FontWeight.bold)),
-              SizedBox(width: 8),
-              Expanded(
-                child: Wrap(
-                  spacing: 4,
-                  runSpacing: 4,
-                  children: currentOverBalls.map((ball) => _ballIndicator(ball)).toList(),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _extraOptions() {
-    return _cardContainer(
-      child: Wrap(
-        spacing: 10,
-        children: [
-          _checkboxOption(
-              "Wide", isWide, (val) => setState(() => isWide = val!)),
-          _checkboxOption(
-              "No Ball", isNoBall, (val) => setState(() => isNoBall = val!)),
-          _checkboxOption(
-              "Byes", isByes, (val) => setState(() => isByes = val!)),
-          _checkboxOption(
-              "Leg Byes", isLegByes, (val) => setState(() => isLegByes = val!)),
-          _checkboxOption(
-              "Wicket", isWicket, (val) => setState(() => isWicket = val!)),
-        ],
-      ),
-    );
-  }
-
-  Widget _bottomControls() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-      children: [
+      actions: [
         ElevatedButton(
-          onPressed: () {},
-          style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
-          child: Text("Retire", style: TextStyle(color: Colors.white)),
-        ),
-        ElevatedButton(
-          onPressed: _swapStriker,
-          style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
-          child: Text(
-            "Swap Batsman",
-            style: TextStyle(color: Colors.white),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: _red,
+            foregroundColor: Colors.white,
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           ),
+          onPressed: () {
+            Navigator.pop(context);
+            Navigator.pop(context);
+          },
+          child: const Text("Done"),
         ),
       ],
     );
   }
 
-  Widget _bottomButton() {
-    return _cardContainer(
+  Widget _matchSummaryCard() {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: _surface,
+        borderRadius: BorderRadius.circular(12),
+      ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ElevatedButton(
-            onPressed: _undoLastAction,
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
-            child: Text(
-              "Undo",
-              style: TextStyle(color: Colors.white),
-            ),
-          ),
-          ElevatedButton(
-            onPressed: () {},
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
-            child: Text("Partnerships", style: TextStyle(color: Colors.white)),
-          ),
-          ElevatedButton(
-            onPressed: () {},
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
-            child: Text("Extra", style: TextStyle(color: Colors.white)),
-          ),
+          _summaryRow("1st Innings",
+              "${widget.hostTeam}: $_firstInningsScore/$_firstInningsWickets ($_firstInningsOvers)"),
+          const Divider(height: 16),
+          _summaryRow("2nd Innings",
+              "${widget.visitorTeam}: $totalRuns/$totalWickets (${getOverNotation()})"),
         ],
       ),
     );
   }
 
-  Widget _scoreSelection() {
-    return _cardContainer(
-      child: Column(
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [0, 1, 2, 3].map((score) => _scoreCircle(score)).toList(),
-          ),
-          SizedBox(height: 10),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.start,
-            children: [4, 5, 6].map((score) => _scoreCircle(score)).toList(),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _scoreCircle(int score) {
-    return GestureDetector(
-      onTap: () async {
-        _saveState();
-        int totalBalls = widget.totalOvers * 6;
-
-        if (ballsBowled >= totalBalls) {
-          _handleInningsCompletion();
-          return;
-        }
-
-        bool isNewOver = ballsBowled % 6 == 0 && ballsBowled > 0;
-
-        if (isNewOver) {
-          String? newBowlerName = await _showNewBowlerDialog();
-          if (newBowlerName == null || newBowlerName.isEmpty) return;
-
-          setState(() {
-            String newBowlerId = "${newBowlerName}_${DateTime.now().millisecondsSinceEpoch}";
-            if (!bowlerStats.containsKey(newBowlerId)) {
-              bowlerStats[newBowlerId] = Bowler(name: newBowlerName, id: newBowlerId);
-            }
-            currentBowlerId = newBowlerId;
-          });
-        }
-
-        _updateScore(score);
-      },
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 8),
-        width: 30,
-        height: 30,
-        decoration: BoxDecoration(
-          color: Colors.redAccent,
-          shape: BoxShape.circle,
-        ),
-        child: Center(
-          child: Text(
-            "$score",
+  Widget _summaryRow(String label, String value) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(label,
             style: const TextStyle(
-              color: Colors.white,
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
+                fontWeight: FontWeight.w600, color: _textSecondary,
+                fontSize: 12)),
+        Flexible(
+          child: Text(value,
+              textAlign: TextAlign.end,
+              style: const TextStyle(
+                  fontWeight: FontWeight.w700, fontSize: 12)),
         ),
-      ),
+      ],
     );
   }
 
@@ -724,11 +478,13 @@ class _ScoreCardState extends State<ScoreCard> {
   void _undoLastAction() {
     if (_history.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("No actions to undo")),
+        const SnackBar(
+          content: Text("Nothing to undo"),
+          behavior: SnackBarBehavior.floating,
+        ),
       );
       return;
     }
-
     setState(() {
       Map<String, dynamic> lastState = _history.removeLast();
       totalRuns = lastState['totalRuns'];
@@ -739,82 +495,7 @@ class _ScoreCardState extends State<ScoreCard> {
       currentStrikerId = lastState['currentStriker'];
       currentOverBalls = List<String>.from(lastState['currentOverBalls']);
     });
-  }
-
-  Widget _cardContainer({required Widget child}) {
-    return Container(
-      padding: EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black26,
-            blurRadius: 5,
-            spreadRadius: 1,
-          )
-        ],
-      ),
-      child: child,
-    );
-  }
-
-  Widget _statsRow(List<String> data) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: data.map((text) => Expanded(child: Text(text))).toList(),
-    );
-  }
-
-  Widget _ballIndicator(String number) {
-    return Container(
-      width: 28,
-      height: 28,
-      decoration: BoxDecoration(
-        color: Colors.green,
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: Center(
-        child: Text(
-          number,
-          style: TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-            fontSize: 12,
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _checkboxOption(
-      String label, bool value, void Function(bool?)? onChanged) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Checkbox(value: value, onChanged: onChanged),
-        Text(label),
-      ],
-    );
-  }
-
-  Future<String?> _showNewBatsmanDialog() {
-    TextEditingController controller = TextEditingController();
-    return showDialog<String>(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: Text("New Batsman"),
-        content: TextField(
-          controller: controller,
-          decoration: InputDecoration(hintText: "Enter batsman name"),
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(context, controller.text),
-              child: Text("OK")),
-        ],
-      ),
-    );
+    HapticFeedback.lightImpact();
   }
 
   void _swapStriker() {
@@ -830,20 +511,41 @@ class _ScoreCardState extends State<ScoreCard> {
     return showDialog<String>(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text("Who is out?"),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text("Who is out?",
+            style: TextStyle(fontWeight: FontWeight.w800)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ListTile(
-              title: Text(batsmanStats[strikerId]!.name),
-              onTap: () => Navigator.pop(context, strikerId),
-            ),
-            ListTile(
-              title: Text(batsmanStats[nonStrikerId]!.name),
-              onTap: () => Navigator.pop(context, nonStrikerId),
-            ),
+            _dialogPlayerTile(batsmanStats[strikerId]!.name, strikerId),
+            _dialogPlayerTile(batsmanStats[nonStrikerId]!.name, nonStrikerId),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _dialogPlayerTile(String name, String id) {
+    return ListTile(
+      leading: const CircleAvatar(
+        backgroundColor: _redLight,
+        child: Icon(Icons.person, color: _red, size: 18),
+      ),
+      title: Text(name, style: const TextStyle(fontWeight: FontWeight.w600)),
+      trailing: const Icon(Icons.chevron_right, color: _textSecondary),
+      onTap: () => Navigator.pop(context, id),
+    );
+  }
+
+  Future<String?> _showNewBatsmanDialog() {
+    TextEditingController controller = TextEditingController();
+    return showDialog<String>(
+      context: context,
+      builder: (_) => _buildInputDialog(
+        title: "New Batsman",
+        hint: "Enter batsman name",
+        controller: controller,
+        actionLabel: "Confirm",
       ),
     );
   }
@@ -851,22 +553,915 @@ class _ScoreCardState extends State<ScoreCard> {
   Future<String?> _showNewBowlerDialog() {
     TextEditingController controller = TextEditingController();
     return showDialog<String>(
-        context: context,
-        builder: (_) => AlertDialog(
-          title: Text("New Bowler"),
-          content: TextField(
-            controller: controller,
-            decoration: InputDecoration(hintText: "Enter new Bowler name"),
+      context: context,
+      builder: (_) => _buildInputDialog(
+        title: "New Bowler",
+        hint: "Enter bowler name",
+        controller: controller,
+        actionLabel: "Confirm",
+      ),
+    );
+  }
+
+  Widget _buildInputDialog({
+    required String title,
+    required String hint,
+    required TextEditingController controller,
+    required String actionLabel,
+  }) {
+    return AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      title: Text(title,
+          style: const TextStyle(fontWeight: FontWeight.w800)),
+      content: TextField(
+        controller: controller,
+        autofocus: true,
+        style: const TextStyle(fontWeight: FontWeight.w600),
+        decoration: InputDecoration(
+          hintText: hint,
+          filled: true,
+          fillColor: _surface,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide.none,
           ),
-          actions: [
-            TextButton(
-                onPressed: () => Navigator.pop(context, controller.text),
-                child: Text("OK"))
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: _red, width: 1.5),
+          ),
+          prefixIcon: const Icon(Icons.person_outline, color: _red),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text("Cancel",
+              style: TextStyle(color: _textSecondary)),
+        ),
+        ElevatedButton(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: _red,
+            foregroundColor: Colors.white,
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10)),
+          ),
+          onPressed: () => Navigator.pop(context, controller.text),
+          child: Text(actionLabel),
+        ),
+      ],
+    );
+  }
+
+  // ── Computed helpers ─────────────────────────────────────────
+  double get _crr {
+    if (ballsBowled == 0) return 0;
+    return (totalRuns / ballsBowled) * 6;
+  }
+
+  int get _currentOverNumber => (ballsBowled ~/ 6) + 1;
+
+  String get _inningsLabel =>
+      widget.isSecondInnings ? '2ND INNINGS' : '1ST INNINGS';
+
+  // ─────────────────────────────────────────────────────────────
+  //  BUILD — premium UI
+  // ─────────────────────────────────────────────────────────────
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: _surface,
+      body: Column(
+        children: [
+          _buildAppBar(),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 100),
+              child: Column(
+                children: [
+                  _buildScoreSummaryCard(),
+                  const SizedBox(height: 12),
+                  _buildBattingTable(),
+                  const SizedBox(height: 12),
+                  _buildBowlingTable(),
+                  const SizedBox(height: 12),
+                  _buildCurrentOverCard(),
+                  const SizedBox(height: 12),
+                  _buildScoringPad(),
+                  const SizedBox(height: 12),
+                  _buildActionRow(),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ── App Bar ──────────────────────────────────────────────────
+  Widget _buildAppBar() {
+    return Container(
+      color: Colors.white,
+      child: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            Padding(
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+              child: Row(
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.arrow_back_ios_new_rounded,
+                        size: 18, color: _dark),
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          "${widget.hostTeam} vs ${widget.visitorTeam}",
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: _red,
+                          ),
+                        ),
+                        Row(
+                          children: [
+                            Container(
+                              width: 6,
+                              height: 6,
+                              decoration: const BoxDecoration(
+                                color: _green,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            const Text(
+                              "LIVE",
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: _green,
+                                letterSpacing: 1,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.settings_outlined,
+                        size: 20, color: _dark),
+                    onPressed: () {},
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 1, color: Color(0xFFEEEEEE)),
           ],
-        ));
+        ),
+      ),
+    );
+  }
+
+  // ── Score Summary Card ───────────────────────────────────────
+  Widget _buildScoreSummaryCard() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: _cardDecoration(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      battingTeam,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: _dark,
+                      ),
+                    ),
+                    Text(
+                      _inningsLabel,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: _textSecondary,
+                        letterSpacing: 1,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                decoration: BoxDecoration(
+                  color: _greenLight,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: const Text(
+                  "In Progress",
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: _green,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                "$totalRuns/$totalWickets",
+                style: const TextStyle(
+                  fontSize: 42,
+                  fontWeight: FontWeight.w900,
+                  color: _red,
+                  height: 1,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                "${getOverNotation()} Overs",
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w500,
+                  color: _dark,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          const Divider(color: _divider, height: 1),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  extraRuns > 0 ? "Extras: $extraRuns" : "No extras",
+                  style: const TextStyle(
+                      fontSize: 13, color: _textSecondary),
+                ),
+              ),
+              RichText(
+                text: TextSpan(
+                  text: "CRR: ",
+                  style: const TextStyle(
+                      fontSize: 13, color: _textSecondary),
+                  children: [
+                    TextSpan(
+                      text: _crr.toStringAsFixed(2),
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        color: _green,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (widget.isSecondInnings) ...[
+            const SizedBox(height: 6),
+            Text(
+              "Need ${widget.target - totalRuns} off "
+              "${widget.totalOvers * 6 - ballsBowled} balls",
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: _amber,
+              ),
+            ),
+          ],
+          const SizedBox(height: 6),
+          Text(
+            "${widget.tossWinner == 'Host' ? widget.hostTeam : widget.visitorTeam}"
+            " won toss & elected to ${widget.tossDecision.toLowerCase()}",
+            style: const TextStyle(
+              fontSize: 12,
+              fontStyle: FontStyle.italic,
+              color: _textSecondary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ── Batting Table ────────────────────────────────────────────
+  Widget _buildBattingTable() {
+    final Batsman s = batsmanStats[strikerId]!;
+    final Batsman ns = batsmanStats[nonStrikerId]!;
+
+    return Container(
+      decoration: _cardDecoration(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _tableSectionHeader("BATTING"),
+          _battingHeaderRow(),
+          const Divider(height: 1, color: _divider),
+          _battingDataRow(s, isStriker: currentStrikerId == strikerId),
+          const Divider(height: 1, color: _divider),
+          _battingDataRow(ns, isStriker: currentStrikerId == nonStrikerId),
+        ],
+      ),
+    );
+  }
+
+  Widget _tableSectionHeader(String label) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+      child: Text(
+        label,
+        style: const TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w800,
+          color: _textSecondary,
+          letterSpacing: 1.2,
+        ),
+      ),
+    );
+  }
+
+  Widget _battingHeaderRow() {
+    return Container(
+      color: _surface,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Row(
+        children: [
+          const Expanded(
+              flex: 3,
+              child: Text("BATSMAN",
+                  style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: _textSecondary))),
+          ..._statHeaders(["R", "B", "4S", "6S", "SR"]),
+        ],
+      ),
+    );
+  }
+
+  Widget _battingDataRow(Batsman b, {required bool isStriker}) {
+    return Container(
+      color: isStriker ? _redLight.withOpacity(0.4) : Colors.white,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      child: Row(
+        children: [
+          Expanded(
+            flex: 3,
+            child: Row(
+              children: [
+                if (isStriker)
+                  const Icon(Icons.sports_cricket_rounded,
+                      size: 14, color: _red),
+                if (isStriker) const SizedBox(width: 4),
+                Flexible(
+                  child: Text(
+                    isStriker ? "${b.name}*" : b.name,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                      color: isStriker ? _red : _dark,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          ..._statCells([
+            b.runs.toString(),
+            b.ballsFaced.toString(),
+            b.fours.toString(),
+            b.sixes.toString(),
+            b.strikeRate.toStringAsFixed(2),
+          ], highlight: isStriker),
+        ],
+      ),
+    );
+  }
+
+  // ── Bowling Table ────────────────────────────────────────────
+  Widget _buildBowlingTable() {
+    final Bowler cb = bowlerStats[currentBowlerId]!;
+
+    return Container(
+      decoration: _cardDecoration(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _tableSectionHeader("BOWLING"),
+          Container(
+            color: _surface,
+            padding:
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Row(
+              children: [
+                const Expanded(
+                    flex: 3,
+                    child: Text("BOWLER",
+                        style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: _textSecondary))),
+                ..._statHeaders(["O", "M", "R", "W", "ER"]),
+              ],
+            ),
+          ),
+          const Divider(height: 1, color: _divider),
+          Container(
+            color: Colors.white,
+            padding:
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            child: Row(
+              children: [
+                Expanded(
+                  flex: 3,
+                  child: Text(
+                    cb.name,
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                        color: _dark),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                ..._statCells([
+                  cb.oversNotation,
+                  cb.maidens.toString(),
+                  cb.runsConceded.toString(),
+                  cb.wickets.toString(),
+                  cb.economyRate.toStringAsFixed(2),
+                ]),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _statHeaders(List<String> labels) {
+    return labels
+        .map((l) => SizedBox(
+              width: 42,
+              child: Text(l,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: _textSecondary)),
+            ))
+        .toList();
+  }
+
+  List<Widget> _statCells(List<String> values, {bool highlight = false}) {
+    return values
+        .map((v) => SizedBox(
+              width: 42,
+              child: Text(v,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                      fontSize: 13,
+                      fontWeight:
+                          highlight ? FontWeight.w800 : FontWeight.w500,
+                      color: highlight ? _dark : _textSecondary)),
+            ))
+        .toList();
+  }
+
+  // ── Current Over Card ────────────────────────────────────────
+  Widget _buildCurrentOverCard() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: _cardDecoration(),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                "CURRENT OVER",
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  color: _textSecondary,
+                  letterSpacing: 1,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                "Over $_currentOverNumber",
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: _dark,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: currentOverBalls
+                  .map((ball) => _ballChip(ball))
+                  .toList(),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _ballChip(String ball) {
+    Color bg;
+    Color fg = Colors.white;
+
+    if (ball == "W") {
+      bg = _red;
+    } else if (ball.startsWith("Wd")) {
+      bg = _blue;
+    } else if (ball.startsWith("Nb")) {
+      bg = _amber;
+      fg = Colors.white;
+    } else if (ball == "4") {
+      bg = _green;
+    } else if (ball == "6") {
+      bg = const Color(0xFF6A0DAD);
+    } else {
+      bg = const Color(0xFF4A5568);
+    }
+
+    return Container(
+      width: 32,
+      height: 32,
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Center(
+        child: Text(
+          ball,
+          style: TextStyle(
+            color: fg,
+            fontWeight: FontWeight.w800,
+            fontSize: 11,
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ── Scoring Pad ──────────────────────────────────────────────
+  Widget _buildScoringPad() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: _cardDecoration(),
+      child: Column(
+        children: [
+          // Run buttons row 1: 0 1 2 3 4
+          Row(
+            children: [0, 1, 2, 3, 4].map((s) => Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 3),
+                child: _runButton(s),
+              ),
+            )).toList(),
+          ),
+          const SizedBox(height: 8),
+          // Run buttons row 2: 6  W  Wd  Nb  ...
+          Row(
+            children: [
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 3),
+                  child: _runButton(6),
+                ),
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 3),
+                  child: _extraToggleButton("W", isWicket, _red,
+                      () => setState(() => isWicket = !isWicket)),
+                ),
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 3),
+                  child: _extraToggleButton("Wd", isWide, _blue,
+                      () => setState(() => isWide = !isWide)),
+                ),
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 3),
+                  child: _extraToggleButton("Nb", isNoBall, _amber,
+                      () => setState(() => isNoBall = !isNoBall)),
+                ),
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 3),
+                  child: _moreExtrasButton(),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _runButton(int score) {
+    Color bg;
+    Color fg = Colors.white;
+
+    if (score == 4) {
+      bg = _green;
+    } else if (score == 6) {
+      bg = const Color(0xFF6A0DAD);
+    } else {
+      bg = _dark;
+    }
+
+    return GestureDetector(
+      onTap: () async {
+        HapticFeedback.lightImpact();
+        _saveState();
+        int totalBalls = widget.totalOvers * 6;
+
+        if (ballsBowled >= totalBalls) {
+          _handleInningsCompletion();
+          return;
+        }
+
+        bool isNewOver = ballsBowled % 6 == 0 && ballsBowled > 0;
+
+        if (isNewOver) {
+          String? newBowlerName = await _showNewBowlerDialog();
+          if (newBowlerName == null || newBowlerName.isEmpty) return;
+          setState(() {
+            String newBowlerId =
+                "${newBowlerName}_${DateTime.now().millisecondsSinceEpoch}";
+            if (!bowlerStats.containsKey(newBowlerId)) {
+              bowlerStats[newBowlerId] =
+                  Bowler(name: newBowlerName, id: newBowlerId);
+            }
+            currentBowlerId = newBowlerId;
+          });
+        }
+
+        _updateScore(score);
+      },
+      child: Container(
+        height: 52,
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: [
+            BoxShadow(
+              color: bg.withOpacity(0.3),
+              blurRadius: 6,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Center(
+          child: Text(
+            "$score",
+            style: TextStyle(
+              color: fg,
+              fontSize: 20,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _extraToggleButton(
+      String label, bool active, Color activeColor, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: () {
+        HapticFeedback.lightImpact();
+        onTap();
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        height: 52,
+        decoration: BoxDecoration(
+          color: active ? activeColor : Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: active ? activeColor : _divider,
+            width: 1.5,
+          ),
+        ),
+        child: Center(
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
+              color: active ? Colors.white : _textSecondary,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _moreExtrasButton() {
+    return GestureDetector(
+      onTap: () => _showExtrasSheet(),
+      child: Container(
+        height: 52,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: _divider, width: 1.5),
+        ),
+        child: const Center(
+          child: Icon(Icons.more_horiz_rounded,
+              color: _textSecondary, size: 22),
+        ),
+      ),
+    );
+  }
+
+  void _showExtrasSheet() {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) => StatefulBuilder(
+        builder: (context, setModalState) => Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text("Extra Options",
+                  style: TextStyle(
+                      fontSize: 18, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Expanded(
+                    child: _sheetToggle("Byes", isByes, () {
+                      setState(() => isByes = !isByes);
+                      setModalState(() {});
+                    }),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _sheetToggle("Leg Byes", isLegByes, () {
+                      setState(() => isLegByes = !isLegByes);
+                      setModalState(() {});
+                    }),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _red,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14)),
+                  ),
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text("Done",
+                      style: TextStyle(
+                          fontSize: 16, fontWeight: FontWeight.w700)),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _sheetToggle(String label, bool value, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        height: 52,
+        decoration: BoxDecoration(
+          color: value ? _redLight : _surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: value ? _red : _divider,
+            width: 1.5,
+          ),
+        ),
+        child: Center(
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: value ? _red : _textSecondary,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ── Action Row ───────────────────────────────────────────────
+  Widget _buildActionRow() {
+    return Row(
+      children: [
+        Expanded(child: _actionButton("Swap", Icons.swap_horiz_rounded, _swapStriker)),
+        const SizedBox(width: 8),
+        Expanded(child: _actionButton("Retire", Icons.person_off_outlined, () {})),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _actionButton("Undo", Icons.undo_rounded, _undoLastAction,
+              color: _red),
+        ),
+      ],
+    );
+  }
+
+  Widget _actionButton(String label, IconData icon, VoidCallback onTap,
+      {Color color = _dark}) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        height: 48,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: _divider, width: 1.5),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 16, color: color),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: color,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ── Shared decoration ────────────────────────────────────────
+  BoxDecoration _cardDecoration() {
+    return BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
+      boxShadow: [
+        BoxShadow(
+          color: Colors.black.withOpacity(0.05),
+          blurRadius: 10,
+          offset: const Offset(0, 3),
+        ),
+      ],
+    );
   }
 }
 
+// ─────────────────────────────────────────────────────────────
+//  Model classes (identical to original)
+// ─────────────────────────────────────────────────────────────
 class Batsman {
   String name;
   String id;
@@ -888,7 +1483,8 @@ class Batsman {
     this.dismissal,
   });
 
-  double get strikeRate => ballsFaced == 0 ? 0 : (runs / ballsFaced) * 100;
+  double get strikeRate =>
+      ballsFaced == 0 ? 0 : (runs / ballsFaced) * 100;
 }
 
 class Bowler {
@@ -927,5 +1523,6 @@ class Bowler {
     return "$overs.$balls";
   }
 
-  double get average => wickets == 0 ? 0 : runsConceded / wickets;
+  double get average =>
+      wickets == 0 ? 0 : runsConceded / wickets;
 }
